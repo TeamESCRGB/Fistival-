@@ -9,24 +9,32 @@ namespace DataStructures
     {
         private List<int> _bag = new List<int>(4);
         private List<T> _items = new List<T>(4);
+        private int _nowItemIdx=-1;
         public void ClearBag()
         {
+            _nowItemIdx = -1;
             _bag.Clear();
         }
         public void Init()
         {
+            _nowItemIdx = -1;
             _bag.Clear();
             _items.Clear();
         }
-        public void RefillBag()
+        public void RefreshBag()
         {
             _bag.Clear();
             for (int i = 0; i < _items.Count; i++)
             {
                 _bag.Add(i);
             }
+            RefillBag();
+        }
 
+        public void RefillBag()
+        {
             _bag.Shuffle();
+            _nowItemIdx = _bag.Count - 1;
         }
 
         public void AddPoolItem(T item)
@@ -36,15 +44,18 @@ namespace DataStructures
 
         public T Pick()
         {
-            var count = _bag.Count;
-            if (count <= 0)
+            if(_nowItemIdx < 0)
             {
                 RefillBag();
             }
-            count = _bag.Count;
 
-            var item = _items[_bag[count-1]];
-            _bag.RemoveAt(count - 1);
+            if(_nowItemIdx < 0)
+            {
+                return default(T);
+            }
+
+            T item = _items[_bag[_nowItemIdx]];
+            _nowItemIdx--;
             return item;
         }
     }

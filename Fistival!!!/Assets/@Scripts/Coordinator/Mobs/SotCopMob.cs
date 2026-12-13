@@ -61,6 +61,7 @@ namespace Coordinator.Mobs
             _actBag.AddPoolItem(_acts[0]);
             _actBag.AddPoolItem(_acts[1]);
             _actBag.AddPoolItem(_acts[2]);
+            _actBag.RefreshBag();
         }
 
         public override void Init(CommonMobData data)
@@ -125,8 +126,13 @@ namespace Coordinator.Mobs
                 _move.OnRightMovementInputEvent(true);
                 _move.OnRightMovementInputEvent(false);
             }
-
-            _actBag.Pick().Act();
+            var act = _actBag.Pick();
+            if(act == null)
+            {
+                _isActing = false;
+                return;
+            }
+            act.Act();
         }
 
         protected override void OnDead()
