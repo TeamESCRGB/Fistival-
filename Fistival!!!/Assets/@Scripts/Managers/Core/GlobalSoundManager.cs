@@ -7,9 +7,7 @@ namespace Manager.Core
     public class GlobalSoundManager
     {
         private Dictionary<string,AudioClip> _cachedSounds = new Dictionary<string,AudioClip>(32);
-        private double[] _pauseTimes = null;
-        private double[] _pauseStartedTimes = null;
-        private (double startTime, AudioSource source)[] _channels = null;
+        private AudioSource[] _channels = null;
         private GameObject _soundRoot = null;
 
         public void Init()
@@ -24,23 +22,18 @@ namespace Manager.Core
 
                     string[] soundTypeNames = System.Enum.GetNames(typeof(SoundChannel));
                     int channelCnt = (int)SoundChannelInfo.CHANNEL_CNT;
-                    _channels = new (double, AudioSource)[channelCnt];
-                    _pauseTimes = new double[channelCnt];
-                    _pauseStartedTimes = new double[channelCnt];
+                    _channels = new AudioSource[channelCnt];
                     for(int i = 0; i < channelCnt; i++)
                     {
                         GameObject go = new GameObject(soundTypeNames[i]);
                         go.transform.parent = _soundRoot.transform;
-                        _channels[i].source = go.AddComponent<AudioSource>();
+                        _channels[i] = go.AddComponent<AudioSource>();
                     }
                 }
             }
             AudioListener.pause = false;
         }
 
-        /// <summary>
-        /// volume값은 더이상 쓰이지 않음
-        /// </summary>
         /// <param name="channel"></param>
         /// <param name="key"></param>
         /// <param name="loop"></param>
@@ -63,19 +56,16 @@ namespace Manager.Core
             }
 
             audioSource.pitch = pitch;
-            //audioSource.volume = volume;
-            _pauseTimes[(int)channel] = 0;
             if (channel < SoundChannel.EFFECT_0)
             {
                 audioSource.Stop();
                 audioSource.loop = loop;
                 audioSource.clip = clip;
                 audioSource.Play();
-                _channels[(int)channel] = (AudioSettings.dspTime, audioSource);
+                _channels[(int)channel] = audioSource;
             }
             else
             {
-                Debug.Log("eff");
                 audioSource.PlayOneShot(clip);
             }
         }
@@ -87,9 +77,7 @@ namespace Manager.Core
             {
                 return;
             }
-            _pauseStartedTimes[(int)channel] = AudioSettings.dspTime;
             source.Pause();
-            
         }
 
         public void SetChannelVolumAt(SoundChannelType type, float volume)
@@ -120,7 +108,6 @@ namespace Manager.Core
             }
 
             source.UnPause();
-            _pauseTimes[(int)channel] += AudioSettings.dspTime - _pauseStartedTimes[(int)channel];
         }
 
         public void PauseAll()
@@ -149,27 +136,6 @@ namespace Manager.Core
             }
         }
 
-        public double GetDSPTime(SoundChannel channel)
-        {
-            var source = GetSource(channel);
-
-            if(source == null)
-            {
-                return -1;
-            }
-
-            if(source.isPlaying)
-            {
-                return AudioSettings.dspTime - _channels[(int)channel].startTime - _pauseTimes[(int)channel];
-            }
-            else if(source.time > 0)//
-            {
-                return _pauseStartedTimes[(int)channel] - _channels[(int)channel].startTime - _pauseTimes[(int)channel];
-            }
-
-            return 0;
-        }
-
         public bool IsPlaying(SoundChannel channel)
         {
             return GetSource(channel).isPlaying;
@@ -190,7 +156,7 @@ namespace Manager.Core
 #endif  
                 return null;
             }
-            return _channels[(int)channel].source;
+            return _channels[(int)channel];
         }
 
 
@@ -202,7 +168,7 @@ namespace Manager.Core
 
             for (int i = channelIdxStart, end = channelIdxStart + channelCnt; i < end; i++)
             {
-                if (_channels[i].source.isPlaying == false)
+                if (_channels[i].isPlaying == false)
                 {
                     channel = (SoundChannel)i;
                 }
@@ -241,7 +207,7 @@ namespace Manager.Core
 
             for(int i=channelIdxStart, end=channelIdxStart+channelCnt; i < end;i++)
             {
-                _channels[i].source.Stop();
+                _channels[i].Stop();
             }
         }
 
@@ -249,11 +215,6 @@ namespace Manager.Core
         {
             StopAll();
             _cachedSounds.Clear();
-            for(int i = 0; i < _pauseTimes.Length; i++)
-            {
-                _pauseTimes[i] = 0;
-                _pauseStartedTimes[i] = 0;
-            }
             AudioListener.pause = false;
         }
 
